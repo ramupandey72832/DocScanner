@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- For files in getExternalFilesDir() (Private) -->
+    <external-files-path name="private_files" path="." />
+
+    <!-- For files in Environment.getExternalStorageDirectory() (Public Documents) -->
+    <external-path name="public_documents" path="Documents" />
+
+    <!-- For temporary cache files -->
+
+    <external-files-path name="my_images" path="." />
+
+    <cache-path name="cache_files" path="." />
+</paths>

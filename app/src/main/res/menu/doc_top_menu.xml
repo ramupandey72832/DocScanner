@@ -1,0 +1,43 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_pdf"
+        android:icon="@android:drawable/ic_menu_save"
+        android:title="PDF"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@android:drawable/ic_menu_more"
+        android:title="More"
+        app:iconTint="@android:color/white"
+        app:showAsAction="always">
+
+        <menu>
+            <item
+                android:id="@+id/menu_edit"
+                android:title="Edit"
+                android:icon="@android:drawable/ic_menu_edit" />
+            <item
+                android:id="@+id/menu_rename"
+                android:title="Rename"
+                android:icon="@android:drawable/ic_menu_manage" />
+            <item
+                android:id="@+id/menu_pdf_settings"
+                android:title="PDF Settings"
+                android:icon="@android:drawable/ic_menu_preferences" />
+            <item
+                android:id="@+id/menu_import_pdf"
+                android:title="Import PDF"
+                android:icon="@android:drawable/ic_menu_add" />
+            <item
+                android:id="@+id/menu_import_images"
+                android:title="Import Images"
+                android:icon="@android:drawable/ic_menu_gallery" />
+            <item
+                android:id="@+id/menu_blank_page"
+                android:title="New Blank Page"
+                android:icon="@android:drawable/ic_input_add" />
+        </menu>
+    </item>
+</menu>
