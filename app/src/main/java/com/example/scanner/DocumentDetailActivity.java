@@ -19,6 +19,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Activity for displaying and managing the details of a specific document.
+ * This includes viewing pages, adding new pages via camera or PDF import,
+ * and exporting the document as a PDF.
+ */
 public class DocumentDetailActivity extends AppCompatActivity {
     private ActivityDocumentDetailBinding binding;
     private DocumentViewModel viewModel;
@@ -33,6 +38,7 @@ public class DocumentDetailActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(DocumentViewModel.class);
 
+        // Retrieve document ID and name from intent
         docId = getIntent().getIntExtra("DOCUMENT_ID", -1);
         String docName = getIntent().getStringExtra("DOCUMENT_NAME");
 
@@ -41,14 +47,20 @@ public class DocumentDetailActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             if (docId != -1) {
+                // Load existing document pages
                 viewModel.loadPages(docId);
             } else {
+                // Handle new document with initially captured pages
                 ArrayList<Uri> receivedPages = getIntent().getParcelableArrayListExtra("pages");
                 if (receivedPages != null) viewModel.addPages(receivedPages);
             }
         }
     }
 
+    /**
+     * Initializes the user interface components.
+     * @param docName The name of the document to display in the app bar.
+     */
     private void setupUI(String docName) {
         setSupportActionBar(binding.topAppBar);
         if (getSupportActionBar() != null) {
@@ -61,18 +73,19 @@ public class DocumentDetailActivity extends AppCompatActivity {
         binding.btnCamera.setOnClickListener(v -> { /* Camera Logic */ });
     }
 
+    /**
+     * Sets up observers for ViewModel LiveData.
+     * Monitors the list of pages and PDF export results.
+     */
     private void observeViewModel() {
         viewModel.pageList.observe(this, uris -> {
             if (adapter == null) {
-                // Pass the listener here
+                // Initialize adapter with page click listener
                 adapter = new PageAdapter(uris, (uri, position) -> {
                     Intent intent = new Intent(this, PageViewerActivity.class);
-
                     intent.putExtra("imageUri", uri);
                     intent.putExtra("position", position);
-                    // ADD THIS LINE:
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
                     startActivity(intent);
                 });
                 binding.rvPages.setAdapter(adapter);
@@ -83,8 +96,7 @@ public class DocumentDetailActivity extends AppCompatActivity {
 
         viewModel.pdfExportResult.observe(this, uri -> {
             if (uri != null) {
-                // 1. Convert the file URI to a safe Content URI using FileProvider
-                // The 'uri' coming from ViewModel is a file:// URI
+                // Convert file URI to content URI for safe sharing
                 java.io.File file = new java.io.File(uri.getPath());
 
                 try {
@@ -94,15 +106,11 @@ public class DocumentDetailActivity extends AppCompatActivity {
                             file
                     );
 
-                    // 2. Create the Intent to view the PDF
                     Intent intent = new Intent(Intent.ACTION_VIEW);
                     intent.setDataAndType(contentUri, "application/pdf");
-
-                    // 3. Grant temporary read permission (Crucial for Android 7.0+)
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
 
-                    // 4. Start the PDF Viewer app
                     startActivity(intent);
 
                 } catch (IllegalArgumentException e) {
@@ -115,17 +123,21 @@ public class DocumentDetailActivity extends AppCompatActivity {
         });
     }
 
+    /** Flag to prevent multiple simultaneous save operations. */
     private boolean isSaving = false;
 
+    /**
+     * Automatically saves the document state to the database.
+     */
     private void autoSave() {
-        if (isSaving) return; // Prevent concurrent saves
+        if (isSaving) return;
         isSaving = true;
 
         String name = getSupportActionBar().getTitle().toString();
         String date = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date());
 
         viewModel.saveDocument(docId, name, date, () -> {
-            isSaving = false; // Reset flag when done
+            isSaving = false;
             runOnUiThread(() -> Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show());
         });
     }
@@ -141,13 +153,16 @@ public class DocumentDetailActivity extends AppCompatActivity {
         int id = item.getItemId();
 
         if (id == R.id.menu_import_pdf) {
+            // Start PDF import process
             startActivityForResult(DocumentActionsHelper.getImportPdfIntent(), 101);
             return true;
         } else if (id == R.id.menu_blank_page) {
+            // Add a blank white page
             Uri blankUri = DocumentActionsHelper.createBlankPage(this);
             if (blankUri != null) viewModel.addPages(Collections.singletonList(blankUri));
             return true;
-        } else if (id == R.id.action_pdf) { // <--- Add this block here
+        } else if (id == R.id.action_pdf) {
+            // Trigger PDF generation and export
             String docName = binding.topAppBar.getTitle().toString();
             Toast.makeText(this, "Generating PDF...", Toast.LENGTH_SHORT).show();
             viewModel.exportToPdf(this, docName);
@@ -157,22 +172,24 @@ public class DocumentDetailActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode == RESULT_OK && data != null) {
             if (requestCode == 101) {
+                // Process imported PDF pages
                 List<Uri> imported = DocumentActionsHelper.convertPdfToImages(this, data.getData());
                 if (imported != null && !imported.isEmpty()) {
                     viewModel.addPages(imported);
-                    // Trigger save ONCE after the import is processed
                     autoSave();
                 }
             }
         }
     }
 
+    /**
+     * Navigates back to the main activity and finishes the current activity.
+     */
     private void navigateToMain() {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
         finish();

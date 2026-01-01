@@ -10,21 +10,37 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
+/**
+ * Adapter for displaying document pages in a RecyclerView.
+ * This adapter manages a list of image URIs and handles binding them to the UI
+ * for display in a grid or list format.
+ */
 public class PageAdapter extends RecyclerView.Adapter<PageAdapter.PageViewHolder> {
 
     private List<Uri> pages;
     private final OnPageClickListener listener;
 
-    // Interface for MVVM compliance
+    /**
+     * Interface for handling clicks on individual pages, ensuring MVVM compliance.
+     */
     public interface OnPageClickListener {
+        /**
+         * Called when a page item is clicked.
+         * @param uri      The URI of the clicked page image.
+         * @param position The position of the page in the adapter.
+         */
         void onPageClick(Uri uri, int position);
     }
 
+    /**
+     * Constructs a new PageAdapter.
+     * @param pages    The initial list of page URIs.
+     * @param listener The listener for page click events.
+     */
     public PageAdapter(List<Uri> pages, OnPageClickListener listener) {
         this.pages = pages;
         this.listener = listener;
     }
-
 
     @NonNull
     @Override
@@ -45,8 +61,9 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.PageViewHolder
         // Set the index (starting from 1)
         holder.tvIndex.setText(String.valueOf(position + 1));
 
-        // Optional: Set a placeholder date or actual file date
+        // Set a placeholder title
         holder.tvDate.setText("Page " + (position + 1));
+        
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onPageClick(imageUri, position);
         });
@@ -57,16 +74,31 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.PageViewHolder
         return pages.size();
     }
 
-    // Add this method to handle data updates from the ViewModel/LiveData
+    /**
+     * Updates the data list and refreshes the adapter.
+     * This is typically called from the ViewModel when LiveData changes.
+     * @param newPages The new list of page URIs.
+     */
     public void updateList(List<Uri> newPages) {
         this.pages = newPages;
         notifyDataSetChanged();
     }
 
+    /**
+     * ViewHolder for page items, containing image and metadata views.
+     */
     public static class PageViewHolder extends RecyclerView.ViewHolder {
+        /** ImageView displaying the page content. */
         ImageView ivPage;
-        TextView tvIndex, tvDate;
+        /** TextView displaying the page index. */
+        TextView tvIndex;
+        /** TextView displaying a descriptive label for the page. */
+        TextView tvDate;
 
+        /**
+         * Initializes the ViewHolder by finding the relevant views.
+         * @param itemView The root view of the item layout.
+         */
         public PageViewHolder(@NonNull View itemView) {
             super(itemView);
             ivPage = itemView.findViewById(R.id.ivPage);

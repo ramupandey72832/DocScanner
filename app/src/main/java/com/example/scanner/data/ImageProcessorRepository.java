@@ -18,13 +18,25 @@ import java.io.FileOutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Repository class responsible for image processing tasks, file management, and database operations
+ * related to scanned documents and pages.
+ *
+ * This class uses OpenCV for image filtering and handles both temporary and permanent file storage.
+ */
 public class ImageProcessorRepository {
+    /** Executor service for background operations such as image processing and file I/O. */
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Context context;
     private final ScannerDatabase database;
     private final DocumentDao documentDao;
     private final PageDao pageDao;
 
+    /**
+     * Initializes the repository with the application context and database DAOs.
+     *
+     * @param context The application context.
+     */
     public ImageProcessorRepository(Context context) {
         this.context = context.getApplicationContext();
         this.database = ScannerDatabase.getInstance(this.context);
@@ -32,11 +44,35 @@ public class ImageProcessorRepository {
         this.pageDao = database.pageDao();
     }
 
-    public interface FilterCallback { void onFilterApplied(Bitmap bitmap); }
-    public interface SaveCallback { void onSaved(Uri uri); }
+    /**
+     * Callback interface for asynchronous image filtering results.
+     */
+    public interface FilterCallback {
+        /**
+         * Called when the filter has been applied to the bitmap.
+         * @param bitmap The resulting processed bitmap.
+         */
+        void onFilterApplied(Bitmap bitmap);
+    }
+
+    /**
+     * Callback interface for asynchronous file saving operations.
+     */
+    public interface SaveCallback {
+        /**
+         * Called when the image has been successfully saved.
+         * @param uri The URI of the saved file.
+         */
+        void onSaved(Uri uri);
+    }
 
     /**
      * Applies OpenCV filters to the bitmap on a background thread.
+     * Supported types: "photo", "docs", "clear", or default (no change).
+     *
+     * @param original The original bitmap to process.
+     * @param type     The type of filter to apply.
+     * @param callback The callback to deliver the result on the background thread.
      */
     public void applyFilter(Bitmap original, String type, FilterCallback callback) {
         executor.execute(() -> {
@@ -79,8 +115,11 @@ public class ImageProcessorRepository {
     }
 
     /**
-     * Flattens transparency to white and saves to a permanent file.
-     * This prevents the "Black Page" issue in PDFs.
+     * Flattens transparency to white and saves the bitmap to a permanent file in external storage.
+     * This prevents issues such as "Black Pages" in generated PDFs by ensuring a solid background.
+     *
+     * @param bitmap The bitmap to save.
+     * @return The URI of the saved file, or null if an error occurred.
      */
     public Uri saveBitmapToFile(Bitmap bitmap) {
         if (bitmap == null) return null;
@@ -115,7 +154,10 @@ public class ImageProcessorRepository {
 
     /**
      * Creates a new document entry in the database.
-     * This makes the document visible in MainActivity.
+     * This makes the document visible in the main application view.
+     *
+     * @param name The name of the document.
+     * @return The ID of the newly created document.
      */
     public long createNewDocument(String name) {
         DocumentEntity document = new DocumentEntity();
@@ -125,7 +167,10 @@ public class ImageProcessorRepository {
     }
 
     /**
-     * Inserts a page linked to a document.
+     * Inserts a page record into the database, linked to a specific document.
+     *
+     * @param docId The ID of the document this page belongs to.
+     * @param uri   The URI of the saved image file for this page.
      */
     public void insertPage(long docId, Uri uri) {
         PageEntity page = new PageEntity(docId, uri.toString(), 0);
@@ -133,7 +178,11 @@ public class ImageProcessorRepository {
     }
 
     /**
-     * Saves a bitmap to the cache directory for temporary use.
+     * Saves a bitmap to the application's cache directory for temporary use.
+     * This is performed asynchronously.
+     *
+     * @param bitmap   The bitmap to save temporarily.
+     * @param callback The callback to receive the resulting URI.
      */
     public void saveBitmapToTemp(Bitmap bitmap, SaveCallback callback) {
         executor.execute(() -> {

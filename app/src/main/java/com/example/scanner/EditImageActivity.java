@@ -13,12 +13,20 @@ import com.example.scanner.utils.DocumentActionsHelper;
 import com.example.scanner.viewmodel.EditImageViewModel;
 import org.opencv.android.OpenCVLoader;
 
+/**
+ * Activity for editing scanned images.
+ * Provides features like applying filters (OpenCV), toggling black and white mode,
+ * rotating the image, and saving the final result to the document.
+ */
 public class EditImageActivity extends AppCompatActivity {
     private ActivityEditImageBinding binding;
     private EditImageViewModel viewModel;
+    /** The original bitmap received from the previous activity. */
     private Bitmap originalBitmap;
-    private boolean isSaving = false; // Prevent double save triggers
-    private long docId = 0; // <--- ADD THIS LINE HERE
+    /** Guard flag to prevent multiple simultaneous save operations. */
+    private boolean isSaving = false;
+    /** The ID of the document being edited, or 0 if it's a new document. */
+    private long docId = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,16 +34,23 @@ public class EditImageActivity extends AppCompatActivity {
         binding = ActivityEditImageBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // Initialize OpenCV for image processing
         if (!OpenCVLoader.initDebug()) {
             Toast.makeText(this, "OpenCV Error", Toast.LENGTH_SHORT).show();
         }
+
         docId = getIntent().getLongExtra("documentId", 0);
         viewModel = new ViewModelProvider(this).get(EditImageViewModel.class);
+
         setupObservers();
         loadImage();
         setupListeners();
     }
 
+    /**
+     * Sets up observers for ViewModel LiveData.
+     * Monitors changes to the processed bitmap, filter states, and saving status.
+     */
     private void setupObservers() {
         // Observe the bitmap changes from the ViewModel
         viewModel.currentBitmap.observe(this, bitmap -> {
@@ -50,7 +65,7 @@ public class EditImageActivity extends AppCompatActivity {
             updateToggleUI(isBw);
         });
 
-        // Observe the save result to navigate back
+        // Observe the save result to navigate back to the main screen
         viewModel.saveResult.observe(this, uri -> {
             if (uri != null) {
                 Toast.makeText(this, "Document Saved!", Toast.LENGTH_SHORT).show();
@@ -64,6 +79,9 @@ public class EditImageActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Initializes click listeners for UI components including filters, rotation, and save actions.
+     */
     private void setupListeners() {
         // Filter Listeners
         binding.layoutFilterOriginal.setOnClickListener(v -> viewModel.setInitialBitmap(originalBitmap));
@@ -78,7 +96,7 @@ public class EditImageActivity extends AppCompatActivity {
         binding.btnRotate.setOnClickListener(v ->
                 binding.imagePreview.setRotation(binding.imagePreview.getRotation() + 90f));
 
-        // SAVE BUTTON - Fixed to prevent double saving
+        // SAVE BUTTON - Handles final bitmap processing and persistence
         binding.btnSaveInDocument.setOnClickListener(v -> {
             if (isSaving) return; // Guard clause
 
@@ -92,11 +110,11 @@ public class EditImageActivity extends AppCompatActivity {
                 Canvas canvas = new Canvas(result);
                 binding.imagePreview.draw(canvas);
 
-                // 2. Remove transparency (Fixes the "Black Page" issue)
+                // 2. Remove transparency (Fixes the "Black Page" issue in PDFs)
                 Bitmap finalBitmap = DocumentActionsHelper.removeTransparency(result);
 
                 // 3. Save to Database via ViewModel
-                viewModel.saveImage(finalBitmap,docId);
+                viewModel.saveImage(finalBitmap, docId);
 
                 // 4. Cleanup temporary bitmap
                 if (result != null && !result.isRecycled()) {
@@ -108,10 +126,11 @@ public class EditImageActivity extends AppCompatActivity {
                 Toast.makeText(this, "Save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
-
-        // Back button listener
     }
 
+    /**
+     * Loads the image URI from the intent and initializes the bitmap in the ViewModel.
+     */
     private void loadImage() {
         String uriStr = getIntent().getStringExtra("imageUri");
         if (uriStr != null) {
@@ -126,12 +145,19 @@ public class EditImageActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Applies a simple grayscale color filter to the image preview.
+     */
     private void applyBwFilter() {
         android.graphics.ColorMatrix matrix = new android.graphics.ColorMatrix();
         matrix.setSaturation(0);
         binding.imagePreview.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
     }
 
+    /**
+     * Updates the UI state of the Black and White toggle button.
+     * @param isBw True if the filter is active, false otherwise.
+     */
     private void updateToggleUI(boolean isBw) {
         binding.tvBwStatus.setText(isBw ? "B&W: On" : "B&W: Off");
         binding.imgBwStatus.setColorFilter(isBw ? android.graphics.Color.YELLOW : android.graphics.Color.WHITE);

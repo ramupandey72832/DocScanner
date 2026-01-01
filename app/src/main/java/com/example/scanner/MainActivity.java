@@ -18,45 +18,61 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.scanner.databinding.ActivityMainBinding;
 import com.example.scanner.model.DocumentModel;
 import com.example.scanner.utils.DocumentActionsHelper;
-import com.example.scanner.data.ScannerDatabase; // Updated path
+import com.example.scanner.data.ScannerDatabase;
 import com.example.scanner.viewmodel.MainViewModel;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.text.SimpleDateFormat;
+import java.util.concurrent.Executors;
 
+/**
+ * The main activity of the application.
+ * It displays a list of scanned documents and provides entry points for capturing or importing new documents.
+ * This activity uses a {@link MainViewModel} to observe document changes in the database.
+ */
 public class MainActivity extends AppCompatActivity {
+    /** View binding for the activity layout. */
     private ActivityMainBinding binding;
+    /** Adapter for displaying documents in the RecyclerView. */
     private DocumentAdapter mainAdapter;
+    /** Database instance for accessing document and page data. */
     private ScannerDatabase db;
+    /** Local list of document models for the adapter. */
     private final List<DocumentModel> documentList = new ArrayList<>();
+    /** ViewModel for managing document data. */
     private MainViewModel viewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // ADD THIS LINE TO PREVENT CRASH
+        
+        // Initialize OpenCV
         if (!org.opencv.android.OpenCVLoader.initDebug()) {
             android.util.Log.e("OpenCV", "Internal OpenCV library not found.");
         } else {
             android.util.Log.d("OpenCV", "OpenCV library found inside package. Using it!");
         }
+        
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         db = ScannerDatabase.getInstance(this);
         setupUI();
 
-        // 1. Initialize ViewModel
+        // Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
-        // 2. Handle System Bar Padding
+        // Handle System Bar Padding
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
-        // 3. Observe the documents. This replaces the need for refreshDocuments() and onResume logic.
+        // Observe the documents for automatic UI updates
         viewModel.getAllDocuments().observe(this, documents -> {
             if (documents != null) {
                 updateDocumentList(documents);
@@ -64,28 +80,33 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Updates the internal document list from database entities and refreshes the UI.
+     * This method fetches the thumbnail for each document on a background thread.
+     *
+     * @param entities The list of document entities from the database.
+     */
     private void updateDocumentList(List<com.example.scanner.model.DocumentEntity> entities) {
         documentList.clear();
 
-        // Use standard Java Executors (Fixes the "Cannot resolve symbol firebase" error)
-        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yyyy", Locale.getDefault());
+            
             for (com.example.scanner.model.DocumentEntity entity : entities) {
-                // Get the first page for this document from the PageDao
+                // Get the first page for this document to use as a thumbnail
                 com.example.scanner.model.PageEntity firstPage = db.pageDao().getFirstPageForDocument(entity.getId());
-
                 String thumbUri = (firstPage != null) ? firstPage.getImageUri() : null;
 
                 documentList.add(new DocumentModel(
                         (int)entity.getId(),
                         entity.getName(),
-                        new java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                                .format(new java.util.Date(entity.getCreatedAt())),
-                        thumbUri, // Now we have the actual image URI
+                        dateFormat.format(new Date(entity.getCreatedAt())),
+                        thumbUri,
                         ""
                 ));
             }
 
-            // Switch back to UI thread to refresh the list
+            // Refresh the list on the UI thread
             runOnUiThread(() -> {
                 mainAdapter.notifyDataSetChanged();
                 binding.topAppBar.setTitle("MyDocs (" + documentList.size() + ")");
@@ -93,6 +114,9 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Initializes the user interface, sets up click listeners and the document RecyclerView.
+     */
     private void setupUI() {
         binding.btnPhoto.setOnClickListener(v -> openGallery());
         binding.btnCamera.setOnClickListener(v ->
@@ -111,8 +135,6 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onMenuAction(DocumentModel doc, int menuItemId) {
-                // Since we use LiveData, we don't need a refreshListener anymore.
-                // Room will detect the change (delete/rename) and update the UI automatically.
                 if (menuItemId == R.id.menu_rename) {
                     DocumentActionsHelper.showRenameDialog(MainActivity.this, doc, db, null);
                 } else if (menuItemId == R.id.menu_delete) {
@@ -127,6 +149,7 @@ public class MainActivity extends AppCompatActivity {
         binding.recyclerViewDocuments.setAdapter(mainAdapter);
     }
 
+    /** Launcher for the gallery selection intent. */
     private final ActivityResultLauncher<Intent> galleryLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -140,6 +163,9 @@ public class MainActivity extends AppCompatActivity {
             }
     );
 
+    /**
+     * Opens the system gallery to pick an image for scanning.
+     */
     private void openGallery() {
         Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         intent.setType("image/*");

@@ -19,6 +19,10 @@ import org.opencv.android.OpenCVLoader;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Activity responsible for allowing the user to select the document area within an image.
+ * It provides a crop overlay with draggable points and uses OpenCV for image processing.
+ */
 public class CropActivity extends AppCompatActivity {
     private ActivityCropBinding binding;
     private CropViewModel viewModel;
@@ -26,6 +30,8 @@ public class CropActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Initialize OpenCV
         if (!OpenCVLoader.initDebug()) {
             Toast.makeText(this, "OpenCV initialization failed", Toast.LENGTH_SHORT).show();
         }
@@ -48,6 +54,10 @@ public class CropActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Sets up observers for ViewModel LiveData.
+     * Monitors changes to the original bitmap and the crop processing result.
+     */
     private void setupObservers() {
         // Observe bitmap to update UI
         viewModel.originalBitmap.observe(this, bitmap -> {
@@ -55,7 +65,7 @@ public class CropActivity extends AppCompatActivity {
             binding.cropOverlay.post(this::setupDefaultPoints);
         });
 
-        // Observe crop result to navigate
+        // Observe crop result to navigate to EditImageActivity
         viewModel.cropResultUri.observe(this, uri -> {
             if (uri != null) {
                 Intent intent = new Intent(this, EditImageActivity.class);
@@ -67,6 +77,9 @@ public class CropActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Extracts the image URI from the intent and loads the bitmap into the ViewModel.
+     */
     private void handleIntent() {
         String imageUriString = getIntent().getStringExtra("imageUri");
         if (imageUriString != null) {
@@ -80,6 +93,9 @@ public class CropActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Initializes the crop points to a default rectangular selection if no points are currently set.
+     */
     private void setupDefaultPoints() {
         // Only set default points if the ViewModel doesn't have any yet
         if (viewModel.getCropPoints().getValue() != null) return;
@@ -98,7 +114,10 @@ public class CropActivity extends AppCompatActivity {
         viewModel.updatePoints(initialPoints);
     }
 
-    // Inside CropActivity.java
+    /**
+     * Configures the crop overlay view by linking it to the ViewModel's crop points.
+     * Ensures bidirectional synchronization between the UI and the ViewModel.
+     */
     private void setupCropView() {
         // 1. Set initial points from ViewModel if they exist
         viewModel.getCropPoints().observe(this, points -> {

@@ -3,11 +3,19 @@ package com.example.scanner.utils;
 import com.example.scanner.model.DocumentModel;
 import java.util.List;
 
+/**
+ * Utility class to assist with document naming conventions.
+ * It provides logic to ensure document names are unique within a given list.
+ */
 public class DocumentNameHelper {
 
     /**
      * Generates a unique name like "New Document 1".
-     * If "New Document 1" exists, it tries "New Document 2", and so on.
+     * If "New Document 1" exists in the provided list, it tries "New Document 2", and so on,
+     * until a unique candidate name is found.
+     *
+     * @param existingDocs The list of existing documents to check for name collisions.
+     * @return A unique document name string.
      */
     public static String generateUniqueName(List<DocumentModel> existingDocs) {
         String baseName = "New Document ";

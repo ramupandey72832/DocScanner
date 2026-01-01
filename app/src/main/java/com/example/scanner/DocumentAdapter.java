@@ -17,17 +17,40 @@ import com.example.scanner.model.DocumentModel;
 
 import java.util.List;
 
+/**
+ * Adapter for displaying a list of documents in a RecyclerView.
+ * It handles binding document data to views and reporting user interactions via a listener.
+ */
 public class DocumentAdapter extends RecyclerView.Adapter<DocumentAdapter.ViewHolder> {
 
     private List<DocumentModel> documentList;
     private final OnDocumentActionListener actionListener;
 
-    // MVVM Interface: The Activity will implement this to handle logic
+    /**
+     * Interface definition for callbacks to be invoked when document actions are performed.
+     * The Activity or Fragment implementing this will handle the business logic.
+     */
     public interface OnDocumentActionListener {
+        /**
+         * Called when a document item is clicked.
+         * @param doc The document model associated with the clicked item.
+         */
         void onDocumentClick(DocumentModel doc);
+
+        /**
+         * Called when a menu item for a document is selected.
+         * @param doc        The document model associated with the menu.
+         * @param menuItemId The ID of the selected menu item.
+         */
         void onMenuAction(DocumentModel doc, int menuItemId);
     }
 
+    /**
+     * Constructs a new DocumentAdapter.
+     *
+     * @param documentList The list of documents to display.
+     * @param listener     The listener for document actions.
+     */
     public DocumentAdapter(List<DocumentModel> documentList, OnDocumentActionListener listener) {
         this.documentList = documentList;
         this.actionListener = listener;
@@ -65,6 +88,12 @@ public class DocumentAdapter extends RecyclerView.Adapter<DocumentAdapter.ViewHo
         holder.btnMenu.setOnClickListener(v -> showPopupMenu(v, doc));
     }
 
+    /**
+     * Displays a popup menu for a document item.
+     *
+     * @param view The anchor view for the popup menu.
+     * @param doc  The document model associated with the menu.
+     */
     private void showPopupMenu(View view, DocumentModel doc) {
         PopupMenu popup = new PopupMenu(view.getContext(), view);
         popup.getMenuInflater().inflate(R.menu.item_mainactivity_doc_menu, popup.getMenu());
@@ -92,11 +121,25 @@ public class DocumentAdapter extends RecyclerView.Adapter<DocumentAdapter.ViewHo
         return documentList.size();
     }
 
+    /**
+     * ViewHolder class for document items.
+     */
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvDate, tvDocSize;
+        /** TextView displaying the document name. */
+        TextView tvName;
+        /** TextView displaying the document creation date. */
+        TextView tvDate;
+        /** TextView displaying the document file size. */
+        TextView tvDocSize;
+        /** ImageView displaying the document thumbnail. */
         ImageView ivThumb;
+        /** ImageButton for opening the document's action menu. */
         ImageButton btnMenu;
 
+        /**
+         * Initializes the ViewHolder by finding the views in the layout.
+         * @param itemView The root view of the item layout.
+         */
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             tvName = itemView.findViewById(R.id.tvDocName);

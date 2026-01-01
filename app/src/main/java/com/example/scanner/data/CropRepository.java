@@ -22,16 +22,32 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Repository class responsible for handling image cropping and perspective transformation operations.
+ * It leverages OpenCV to transform a quadrilateral selection into a rectified rectangular view.
+ */
 public class CropRepository {
     private final Context context;
 
+    /**
+     * Initializes the CropRepository with the application context.
+     *
+     * @param context The application context.
+     */
     public CropRepository(Context context) {
         this.context = context.getApplicationContext();
     }
 
     /**
-     * Performs the perspective transform (crop) using OpenCV.
-     * This replaces the need for the missing ImageUtils class.
+     * Performs a perspective transform (crop) on the provided bitmap based on the selected points.
+     * This method scales the input points from the view coordinate system to the bitmap's resolution,
+     * calculates the perspective transform matrix, and warps the image into a standardized A4 aspect ratio.
+     *
+     * @param bitmap     The source bitmap to crop.
+     * @param points     A list of 4 {@link PointF} objects representing the corners of the crop area.
+     * @param viewWidth  The width of the view where the points were defined (used for scaling).
+     * @param viewHeight The height of the view where the points were defined (used for scaling).
+     * @return A new {@link Bitmap} containing the cropped and rectified document.
      */
     public Bitmap cropImage(Bitmap bitmap, List<PointF> points, int viewWidth, int viewHeight) {
         float scaleX = (float) bitmap.getWidth() / viewWidth;
@@ -45,7 +61,7 @@ public class CropRepository {
         Mat srcMat = new Mat();
         Utils.bitmapToMat(bitmap, srcMat);
 
-        // Define output size (A4 aspect ratio)
+        // Define output size (A4 aspect ratio: ~1:1.41)
         double resultWidth = 1080;
         double resultHeight = 1500;
         Point[] dstPoints = {
@@ -73,8 +89,11 @@ public class CropRepository {
     }
 
     /**
-     * Saves the bitmap to a temporary cache file.
-     * This DOES NOT save to the database, preventing the "Saving Twice" bug.
+     * Saves a bitmap to the application's cache directory for temporary storage.
+     * This is useful for passing images between activities or fragments before final persistence.
+     *
+     * @param bitmap The bitmap to save.
+     * @return The {@link Uri} of the saved temporary file, or {@code null} if saving failed.
      */
     public Uri saveToCache(Bitmap bitmap) {
         File cacheDir = context.getCacheDir();

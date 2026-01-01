@@ -27,14 +27,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 
+/**
+ * Utility class providing helper methods for document-related actions such as
+ * importing PDFs, sharing, saving to storage, and performing CRUD operations via UI dialogs.
+ */
 public class DocumentActionsHelper {
 
+    /**
+     * Callback interface to notify when a document action (like rename or delete) is complete.
+     */
     public interface OnActionCompleteListener {
+        /**
+         * Called when the action has successfully finished.
+         */
         void onComplete();
     }
 
     /**
-     * Returns the intent to pick a PDF file from storage.
+     * Creates an intent to pick a PDF file from the device's storage.
+     *
+     * @return An intent configured for PDF file selection.
      */
     public static Intent getImportPdfIntent() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
@@ -44,7 +56,12 @@ public class DocumentActionsHelper {
     }
 
     /**
-     * Converts a PDF file into a list of Image Uris.
+     * Converts each page of a PDF file into a separate image and returns their URIs.
+     * The images are saved temporarily in the application's cache directory.
+     *
+     * @param context The context used for content resolution and cache access.
+     * @param pdfUri  The URI of the source PDF file.
+     * @return A list of {@link Uri} objects for the generated images, or an empty list if conversion fails.
      */
     public static List<Uri> convertPdfToImages(Context context, Uri pdfUri) {
         List<Uri> imageUris = new ArrayList<>();
@@ -79,7 +96,10 @@ public class DocumentActionsHelper {
     }
 
     /**
-     * Creates a simple blank white page.
+     * Creates a blank white page image and returns its URI.
+     *
+     * @param context The context used for cache access.
+     * @return The {@link Uri} of the created blank page, or {@code null} if creation fails.
      */
     public static Uri createBlankPage(Context context) {
         try {
@@ -97,13 +117,12 @@ public class DocumentActionsHelper {
         }
     }
 
-
-
-
-
     /**
      * Flattens a bitmap by drawing it onto a solid white background.
      * This prevents transparent areas from appearing black when saved as JPEG or PDF.
+     *
+     * @param source The source bitmap which may contain transparency.
+     * @return A new bitmap with a solid white background, or {@code null} if the source is null.
      */
     public static Bitmap removeTransparency(Bitmap source) {
         if (source == null) return null;
@@ -121,9 +140,12 @@ public class DocumentActionsHelper {
         return newBitmap;
     }
 
-
     /**
-     * Generates a PDF and opens the Android Share Sheet.
+     * Generates a PDF for the given document and opens the system share sheet.
+     *
+     * @param context The context used for starting activities and file provision.
+     * @param doc     The document model to share.
+     * @param db      The database instance to retrieve document pages.
      */
     public static void shareDocument(Context context, DocumentModel doc, ScannerDatabase db) {
         generatePdfFile(context, doc, db, (file) -> {
@@ -139,7 +161,11 @@ public class DocumentActionsHelper {
     }
 
     /**
-     * Generates a PDF and saves it to the public "Documents/MyScanner" folder.
+     * Generates a PDF for the given document and saves it to the public "Documents/MyScanner" folder.
+     *
+     * @param context The context used for UI feedback and file I/O.
+     * @param doc     The document model to save.
+     * @param db      The database instance to retrieve document pages.
      */
     public static void saveToStorage(Context context, DocumentModel doc, ScannerDatabase db) {
         generatePdfFile(context, doc, db, (file) -> {
@@ -167,7 +193,13 @@ public class DocumentActionsHelper {
     }
 
     /**
-     * Internal helper to create the PDF from Room database pages.
+     * Internal helper to create a PDF file from the pages of a document stored in the database.
+     * This operation is performed on a background thread.
+     *
+     * @param context  The context used for content resolution.
+     * @param doc      The document to generate a PDF for.
+     * @param db       The database instance.
+     * @param listener Callback to receive the generated PDF file.
      */
     private static void generatePdfFile(Context context, DocumentModel doc, ScannerDatabase db, OnPdfGeneratedListener listener) {
         Executors.newSingleThreadExecutor().execute(() -> {
@@ -203,11 +235,25 @@ public class DocumentActionsHelper {
         });
     }
 
+    /**
+     * Internal callback for PDF generation status.
+     */
     private interface OnPdfGeneratedListener {
+        /**
+         * Called when the PDF file has been generated.
+         * @param file The generated PDF file, or {@code null} if generation failed.
+         */
         void onGenerated(File file);
     }
 
-    // --- Keep your existing Rename/Delete methods below ---
+    /**
+     * Displays a dialog to rename a document.
+     *
+     * @param context  The context to show the dialog in.
+     * @param doc      The document to rename.
+     * @param db       The database instance to update the record.
+     * @param listener Callback for action completion.
+     */
     public static void showRenameDialog(Context context, DocumentModel doc, ScannerDatabase db, OnActionCompleteListener listener) {
         android.widget.EditText input = new android.widget.EditText(context);
         input.setText(doc.name);
@@ -226,6 +272,14 @@ public class DocumentActionsHelper {
                 }).show();
     }
 
+    /**
+     * Displays a confirmation dialog to delete a document.
+     *
+     * @param context  The context to show the dialog in.
+     * @param doc      The document to delete.
+     * @param db       The database instance to delete the record.
+     * @param listener Callback for action completion.
+     */
     public static void showDeleteDialog(Context context, DocumentModel doc, ScannerDatabase db, OnActionCompleteListener listener) {
         new androidx.appcompat.app.AlertDialog.Builder(context)
                 .setTitle("Delete")

@@ -11,24 +11,43 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A custom view that provides a crop overlay for selecting a document area.
+ * It displays a quadrilateral with draggable corner points and notifies listeners of changes.
+ */
 public class CropOverlayView extends View {
     private final Paint linePaint = new Paint();
     private final Paint pointPaint = new Paint();
     private final List<PointF> points = new ArrayList<>();
     private int selectedPointIndex = -1;
-    private static final float TOUCH_THRESHOLD = 80f; // Increased for better UX
+    /** Threshold distance for touch detection of corner points. */
+    private static final float TOUCH_THRESHOLD = 80f;
 
-    // MVVM Callback to notify the ViewModel/Activity of changes
+    /**
+     * Interface definition for a callback to be invoked when the crop points are changed.
+     */
     public interface OnPointsChangeListener {
+        /**
+         * Called when the positions of the crop points have been updated.
+         * @param points The updated list of 4 {@link PointF} objects.
+         */
         void onPointsChanged(List<PointF> points);
     }
     private OnPointsChangeListener listener;
 
+    /**
+     * Constructs a new CropOverlayView.
+     * @param context The context in which the view is running.
+     * @param attrs   The attributes of the XML tag that is inflating the view.
+     */
     public CropOverlayView(Context context, AttributeSet attrs) {
         super(context, attrs);
         init();
     }
 
+    /**
+     * Initializes the paint objects for drawing lines and points.
+     */
     private void init() {
         linePaint.setColor(Color.GREEN);
         linePaint.setStrokeWidth(5f);
@@ -41,10 +60,18 @@ public class CropOverlayView extends View {
         pointPaint.setAntiAlias(true);
     }
 
+    /**
+     * Sets the listener for point change events.
+     * @param listener The listener to be notified.
+     */
     public void setOnPointsChangeListener(OnPointsChangeListener listener) {
         this.listener = listener;
     }
 
+    /**
+     * Sets the crop points and redraws the view.
+     * @param newPoints The list of 4 {@link PointF} objects representing the corners.
+     */
     public void setPoints(List<PointF> newPoints) {
         if (newPoints == null || newPoints.isEmpty()) return;
         this.points.clear();
@@ -52,6 +79,10 @@ public class CropOverlayView extends View {
         invalidate();
     }
 
+    /**
+     * Gets the current list of crop points.
+     * @return A list containing the 4 {@link PointF} corner points.
+     */
     public List<PointF> getPoints() { return points; }
 
     @Override
@@ -103,6 +134,12 @@ public class CropOverlayView extends View {
         return true;
     }
 
+    /**
+     * Finds the index of the point nearest to the given touch coordinates within the threshold.
+     * @param x The x-coordinate of the touch.
+     * @param y The y-coordinate of the touch.
+     * @return The index of the nearest point, or -1 if no point is within the {@link #TOUCH_THRESHOLD}.
+     */
     private int getNearestPoint(float x, float y) {
         int nearest = -1;
         double minDistance = TOUCH_THRESHOLD;

@@ -7,18 +7,39 @@ import androidx.room.RoomDatabase;
 import com.example.scanner.model.DocumentEntity;
 import com.example.scanner.model.PageEntity;
 
-// 1. Define the entities and version.
-// If you change the structure of DocumentEntity or PageEntity, increment the version.
+/**
+ * The Room database for the Scanner application.
+ * This class defines the database configuration and serves as the main access point
+ * to the persisted data using {@link DocumentDao} and {@link PageDao}.
+ *
+ * It uses a singleton pattern to ensure only one instance of the database is active.
+ * Entities: {@link DocumentEntity}, {@link PageEntity}.
+ */
 @Database(entities = {DocumentEntity.class, PageEntity.class}, version = 2, exportSchema = false)
 public abstract class ScannerDatabase extends RoomDatabase {
 
-    // 2. Define the DAOs
+    /**
+     * Provides access to the Data Access Object (DAO) for documents.
+     * @return The {@link DocumentDao} instance.
+     */
     public abstract DocumentDao documentDao();
+
+    /**
+     * Provides access to the Data Access Object (DAO) for pages.
+     * @return The {@link PageDao} instance.
+     */
     public abstract PageDao pageDao();
 
+    /** The single instance of the database. */
     private static volatile ScannerDatabase instance;
 
-    // 3. Singleton pattern to get the database instance
+    /**
+     * Returns the singleton instance of the ScannerDatabase.
+     * If the instance doesn't exist, it is created using Room's database builder.
+     *
+     * @param context The application context.
+     * @return The singleton instance of {@link ScannerDatabase}.
+     */
     public static ScannerDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (ScannerDatabase.class) {
@@ -28,8 +49,7 @@ public abstract class ScannerDatabase extends RoomDatabase {
                                     ScannerDatabase.class,
                                     "ScannerBundles.db"
                             )
-                            // This handles the "no such column" error by recreating
-                            // the table if the schema doesn't match the code.
+                            // Recreates the database if the schema version changes and no migration is provided.
                             .fallbackToDestructiveMigration()
                             .build();
                 }
